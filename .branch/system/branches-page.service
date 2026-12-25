@@ -1,0 +1,28 @@
+# The Branches page as a system service: it starts at boot, as the `branches` user, and is the only thing
+# holding the GitHub token. Replies it starts run as `agent` (through /etc/sudoers.d/branches) but stay in
+# this service's limits, so a runaway reply can't starve the laptop.
+[Unit]
+Description=Branches page
+After=network-online.target branches-firewall.service tailscaled.service
+Wants=network-online.target
+Requires=branches-firewall.service
+
+[Service]
+User=branches
+Group=branches
+SupplementaryGroups=branchwork
+UMask=0002
+WorkingDirectory=/srv/branches/app
+Environment=BRANCHES_HOST=/srv/branches/state/host.toml
+LoadCredential=github-token:/etc/credstore/branches-github-token
+ExecStart=/usr/bin/python3 /srv/branches/app/.branch/branch.py serve
+# Promote and Roll back end the page once the new version loads; this starts it again.
+Restart=always
+RestartSec=2
+MemoryMax=5G
+TasksMax=1024
+ProtectSystem=full
+PrivateDevices=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+# The page's settings for this machine. The cutover script copies this to /srv/branches/state/host.toml,
+# which only the page's user can read; the page's service points BRANCHES_HOST at it.
+# Nothing here is a secret: the GitHub token is in /etc/credstore, handed to the service by systemd.
+
+workspace = "/srv/branches/work"        # the vault the AIs work in (owned by agent)
+run_as = "agent"                        # every reply, the editor, Try and every git command in the workspace
+state_dir = "/srv/branches/state"       # device keys
+mirrors_dir = "/srv/branches/mirrors"   # the page's copies of each repository: the only place it pushes from
+self_restart = true                     # after Promote or Roll back, the page restarts itself (nothing watches files)
+device_keys = true                      # every /api/ call needs a paired device's key
+tailscale_logins = ["YOUR-LOGIN@github"]  # your Tailscale login, as `tailscale whois` shows it

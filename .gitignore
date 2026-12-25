@@ -1,0 +1,32 @@
+# Repositories cloned inside the vault keep their own git histories. Add yours here too.
+/research/
+/workshop/
+/notation-composer/
+
+# The staging checkout, where AIs change the tool before the owner tries and promotes it (.branch/TOOL.md)
+/.branch-staging/
+
+# The branch tool's run logs (prompts and raw output, for debugging)
+/.branch/runs/
+__pycache__/
+
+# Per-reply folded tool/thinking traces stay on the machine that ran them;
+# chat notes, _activity.json, _branch.md, _tree.canvas and archive/ sync via git.
+/chats/**/_steps/
+
+# Obsidian's per-device layout; settings and plugins are kept so the phone gets them too
+/.obsidian/workspace.json
+/.obsidian/workspace-mobile.json
+/.trash/
+
+# Permissions you approve in a hand-run Claude Code session here
+/.claude/settings.local.json
+
+# The key other devices use to reach the page (branch.py serve --lan); never commit it
+/.branch/lan-key
+
+# The editor's usage log (tokens and cost per pass) stays on the machine that ran it
+/.branch/editor-usage.jsonl
+
+# The desk: your talk with the editor, its notes on each thread and its settings stay on this machine
+/.branch/desk/

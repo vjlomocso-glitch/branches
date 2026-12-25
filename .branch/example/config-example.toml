@@ -1,0 +1,8 @@
+# What config.toml needs for the research features. `branch.py scratch --example` and the tests put these
+# lines at the top of the copy's config.toml. For your own project, point them at your own folders:
+# each one is a git repository of its own, cloned inside the vault.
+always_include = ["workshop/todo.md"]
+workshop = "workshop"
+research = "research"
+notation_pack = "research/notation/maps.pack.json"
+repos = ["research", "workshop"]

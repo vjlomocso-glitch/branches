@@ -1,0 +1,148 @@
+# Settings for the branch tool. Paths are relative to the vault folder (the folder above .branch/).
+# After editing this file, restart the page (Ctrl+C, then start it again).
+
+author = "Author"    # your name, as the AIs should address you
+title = "Branches"   # shown in the page header and browser tab
+chats_dir = "chats"
+archive_dir = "archive"
+port = 8765
+timeout_minutes = 20
+
+# Files sent at the top of every reply's prompt, read from the vault at that moment, so no AI has to look
+# them up on each call. An AI's own table can add more with include = ["..."].
+always_include = []
+
+# ---- Optional: a research project. Leave these empty and Branches is a plain branching chat.
+# .branch/example/ has a small made-up project that shows what each folder holds.
+#
+# research: a git repository in the vault with log.md, labels.md, spec/ and decisions/. Turns on settle cards
+#   (a closed question becomes a decision file and a log entry on your tap), a wrap-up that writes the log
+#   entry, and links from any label or decision a message names.
+# workshop: a git repository with todo.md, leanings.md, ideas/ and relay/. Turns on the Workshop panel, and an
+#   index of open threads sent with every reply.
+# repos: the page's Sync button pulls each of these, and syncs chats/ and archive/ in the vault's own repository.
+research = ""
+workshop = ""
+repos = []
+
+# LaTeX macros from a Notation Composer pack (a JSON file). `branch.py preamble` writes them into
+# preamble.sty for Obsidian.
+notation_pack = ""
+# KaTeX and the Composer's core.js come with the tool, in .branch/vendor/. To use a clone of the Notation
+# Composer instead: katex_dir = "notation-composer/vendor/katex" and composer = "notation-composer".
+
+[project]
+github_owner = ""    # your GitHub name: links to your repositories then open in the page
+decision_pattern = "^((?:core|w\\d+)-\\d+)-"   # how decision files are named
+
+# The editor reads every prompt on its way out, before any AI answers it, and suggests: send it as it
+# is, a rewording (shown as a diff you accept or not), an order for a prompt that asks several things,
+# or a short answer from the repositories for a shallow question. Each pass's tokens and cost go to
+# .branch/editor-usage.jsonl (this machine only); the composer shows the running total.
+[editor]
+enabled = true
+ai = "claude"            # whose editor_command (or fresh_command) runs it
+model = "haiku"          # a cheap model keeps each pass small; "" leaves it to the CLI's default
+effort = "low"
+skip_under_words = 8     # a prompt shorter than this, with no question mark, skips the call (costs nothing)
+
+# One table per AI. The key (claude, gemini) is what the files' `speaker:` field says.
+# To add another vendor, copy a table, give it a new key and its own command.
+#
+# In a command, these placeholders are filled in:
+#   {prompt}             the whole prompt as one argument
+#   {prompt_file}        a file holding the prompt
+#   {instructions_file}  a file holding AGENTS.md plus this AI's style_file
+# stream = "claude"/"agy" the command prints that CLI's stream-json (see the flags in each command), so
+#                       the page can show what the AI is doing while you wait: tools, thinking, text.
+#                       Display only; the saved reply is the stream's final result. Without it the
+#                       command prints the reply as plain text, and the page shows that as it comes.
+# stdin = "prompt"        sends the prompt on standard input instead.
+# instructions = "prompt" puts the instructions at the top of the prompt;
+#                "system-file" leaves them in {instructions_file} for the command to use.
+# fake_tty = true         runs the command as if in a terminal (try this if replies come back empty).
+# agents_md = false       leaves AGENTS.md out of the instructions, for an AI that reads it by itself.
+# fresh_command           the command for Check draft and Ask Repo: only their own prompt, no tools,
+#                         run in an empty folder.
+# editor_command          the command for the editor; without it, the editor uses fresh_command.
+#
+# Model and effort, picked on the page for each reply:
+#   {model_and_effort}   becomes "--model <m> --effort <e>" (either part left out when the page says
+#                        "default", so the command-line tool's own default applies). A command without
+#                        it gets no choice on the page.
+# models = [...]          the models the page offers.
+# efforts = [...]         the efforts it offers.
+# [ai.<key>.model_efforts] narrows efforts for a model that has fewer ("<model>" = [...]).
+
+[versions]
+# Where AIs change the tool before you try it (the Tool button) and promote it; see .branch/TOOL.md.
+staging_dir = ".branch-staging"   # a git worktree of the vault, inside it but ignored by git and Obsidian
+branch = "tool-staging"
+playwright_python = "~/.venvs/branch-dev/bin/python"   # for branch.py shots-staging
+
+[ai.claude]
+name = "Claude"
+color = "2"   # orange, in the canvas
+# style_file = "workshop/instructions/style.md"   # how this AI should write; sent with every reply
+instructions = "system-file"
+agents_md = true    # replies don't load the vault's CLAUDE.md (see --setting-sources below), so send it
+stdin = "prompt"
+stream = "claude"
+command = [
+  "claude", "-p", "Reply to the conversation on standard input, as its last lines ask.",
+  "--no-session-persistence",
+  "--permission-prompts", "none",
+  "--permission-mode", "acceptEdits",
+  "--append-system-prompt-file", "{instructions_file}",
+  # Only your own ~/.claude settings: permissions you approve in a hand-run session in the vault
+  # (saved in .claude/settings.local.json) must not reach replies, which run with nobody to ask.
+  "--setting-sources", "user",
+  "{model_and_effort}",
+  "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+  # Add other flags above this line: the two tool lists must stay last.
+  "--disallowedTools", "Bash(sudo *)",
+  "--allowedTools", "Bash", "Read", "Glob", "Grep", "Edit", "Write", "NotebookEdit", "WebSearch", "WebFetch",
+]
+fresh_command = [
+  "claude", "-p", "Reply to the message on standard input.",
+  "--no-session-persistence",
+  "--setting-sources", "user",
+  "{model_and_effort}",
+  "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+  "--tools", "",
+]
+# The editor's pass: like fresh_command, but with a one-line system prompt in place of Claude Code's own
+# and no MCP servers or skills, so each pass sends far fewer tokens.
+editor_command = [
+  "claude", "-p", "Reply to the message on standard input.",
+  "--no-session-persistence",
+  "--setting-sources", "user",
+  "--system-prompt", "You are a careful editor inside a research tool. Do exactly what the message asks and reply with JSON only.",
+  "--strict-mcp-config", "--disable-slash-commands",
+  "{model_and_effort}",
+  "--output-format", "stream-json", "--verbose",
+  "--tools", "",
+]
+# Aliases for the latest of each; a full model name works too. claude ignores an effort a model lacks.
+models = ["opus", "sonnet", "haiku", "fable"]
+efforts = ["low", "medium", "high", "xhigh", "max"]
+
+[ai.gemini]
+name = "Gemini"
+color = "5"   # cyan, in the canvas
+# style_file = "workshop/instructions/style.md"   # how this AI should write; sent with every reply
+instructions = "prompt"
+agents_md = false   # agy already loads the vault's AGENTS.md as a rule file
+fake_tty = false
+stream = "agy"
+command = ["agy", "-p", "{prompt}", "--mode", "accept-edits", "{model_and_effort}", "--output-format", "stream-json"]
+fresh_command = ["agy", "-p", "{prompt}", "{model_and_effort}", "--output-format", "stream-json"]
+# Base names from `agy models` (it lists them with the effort attached); agy refuses an effort a
+# model lacks, before any call.
+models = ["gemini-4-neon", "gemini-4-hydrogen", "gemini-4-carbon", "gemini-4-argon", "gemini-3.8-flash"]
+efforts = ["low", "medium", "high", "xhigh"]
+
+[ai.gemini.model_efforts]
+"gemini-4-carbon" = ["low", "medium", "high"]
+"gemini-4-argon" = ["low", "medium", "high"]
+"gemini-3.8-flash" = ["low", "medium", "high"]

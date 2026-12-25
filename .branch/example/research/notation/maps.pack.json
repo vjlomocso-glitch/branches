@@ -1,0 +1,21 @@
+{
+  "format": "notation-composer-pack/1",
+  "name": "Maps (example)",
+  "description": "Two made-up macros, to show how a notation pack reaches the page.",
+  "updated": "2026-01-12",
+  "categories": [
+    {
+      "name": "Map marks",
+      "macros": [
+        {"name": "\\onmap", "def": "\\langle #1\\rangle"},
+        {"name": "\\blank", "def": "\\square"}
+      ],
+      "keys": [
+        {"insert": "\\onmap{#1}", "label": "\\onmap{◌}"},
+        "\\blank",
+        " \\land ",
+        " \\to "
+      ]
+    }
+  ]
+}
