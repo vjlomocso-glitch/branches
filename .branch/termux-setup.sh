@@ -83,8 +83,7 @@ fi
 gh auth setup-git
 if [ -z "$(git config --global user.name || true)" ]; then
   login="$(gh api user -q .login)"; id="$(gh api user -q .id)"
-  name="$(gh api user -q '.name // empty')"
-  git config --global user.name "${name:-$login}"
+  git config --global user.name "$login"   # the account name, not the display name, which may be your real name
   git config --global user.email "$id+$login@users.noreply.github.com"
   echo "Commits from this device are signed $(git config --global user.name) <$(git config --global user.email)>."
 fi
